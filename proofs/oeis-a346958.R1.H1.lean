@@ -336,6 +336,14 @@ lemma box_bound (T : Finset (ℤ × ℤ)) (e : ℤ) (he : e=0 ∨ e=1) :
     _ ≤ (col T (1-e) ∪ col (bd T) (1-e)).card := Finset.card_le_card hsub
     _ ≤ (col T (1-e)).card+(col (bd T) (1-e)).card := Finset.card_union_le _ _
 
+lemma parity_growth (T : Finset (ℤ × ℤ)) (e : ℤ) (he : e = 0 ∨ e = 1)
+    (h : 0 < (rot T e).card) :
+    ((rot T e).card : ℝ) + 2 * Real.sqrt (rot T e).card + 1 ≤
+      (rot T (1-e)).card + (col (bd T) (1-e)).card := by
+  apply (sqrt_growth (rot T e) (card_pos.mp h)).trans
+  rw [rot_card T (1-e)]
+  exact_mod_cast box_bound T e he
+
 lemma isoperimetric (T : Finset (ℤ × ℤ)) (hT : T.Nonempty) :
     4 ≤ ({q : ℤ × ℤ | q ∉ T ∧ ∃ p ∈ T, |p.1-q.1|+|p.2-q.2|=1}).ncard ∧
     8*T.card+4*({q : ℤ × ℤ | q ∉ T ∧ ∃ p ∈ T, |p.1-q.1|+|p.2-q.2|=1}).ncard ≤
@@ -348,23 +356,9 @@ lemma isoperimetric (T : Finset (ℤ × ℤ)) (hT : T.Nonempty) :
     dsimp [a,c]
     rw [rot_card,rot_card,col_card_sum]
   have hbb : b₀+b₁=(bd T).card := col_card_sum (bd T)
-  have hg₀ : 0<a → (a:ℝ)+2*Real.sqrt a+1 ≤ c+b₁ := by
-    intro ha
-    have hg := sqrt_growth (rot T 0) (Finset.card_pos.mp ha)
-    have hb := box_bound T 0 (Or.inl rfl)
-    norm_num only [sub_zero] at hb
-    rw [← rot_card T 1] at hb
-    have hb' : ((box (rot T 0)).card:ℝ) ≤ c+b₁ := by exact_mod_cast hb
-    exact hg.trans hb'
-  have hg₁ : 0<c → (c:ℝ)+2*Real.sqrt c+1 ≤ a+b₀ := by
-    intro hc
-    have hg := sqrt_growth (rot T 1) (Finset.card_pos.mp hc)
-    have hb := box_bound T 1 (Or.inr rfl)
-    norm_num only [sub_self] at hb
-    rw [← rot_card T 0] at hb
-    have hb' : ((box (rot T 1)).card:ℝ) ≤ a+b₀ := by exact_mod_cast hb
-    exact hg.trans hb'
-  have hh := boundary_numerical a c b₀ b₁ (by rw [hac]; exact hT.card_pos) hg₀ hg₁
+  have hh := boundary_numerical a c b₀ b₁ (by rw [hac]; exact hT.card_pos)
+    (by simpa only [sub_zero] using parity_growth T 0 (Or.inl rfl))
+    (by simpa only [sub_self] using parity_growth T 1 (Or.inr rfl))
   rw [hac,hbb] at hh
   simpa only [bd_ncard] using hh
 
